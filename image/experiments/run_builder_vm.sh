@@ -1,11 +1,11 @@
 #!/bin/bash
 #
 # Experimental tool for kicking off a buildomat job that will build the disk
-# images for the "helios-2.0-*" target.
+# images for the "helios-3.0-*" target.
 #
 
 #
-# Copyright 2025 Oxide Computer Company
+# Copyright 2026 Oxide Computer Company
 #
 
 set -o errexit
@@ -81,10 +81,12 @@ job=$(buildomat job run --no-wait \
     --name "image-builder-vm-$(date +%s)" \
     --env "HELIOS_VER=$helios_ver" \
     --script-file "$top/image/experiments/jobs/builder_vm.sh" \
-    --target helios-$helios_ver \
+    --target "helios-$helios_ver" \
     --depend-on "full-tar=$full_tar_job" \
     --output-rule "=/out/helios-$helios_ver-builder-ttya-full.raw.zst" \
     --output-rule "=/out/helios-$helios_ver-aws-ttya-full.raw.zst" \
+    --output-rule '/out/meta/*' \
+    --output-rule '=/out/info.txt' \
     --input "image.cpio.gz=$tmpdir/input.cpio.gz")
 
 if [[ $do_wait == no ]]; then

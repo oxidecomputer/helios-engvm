@@ -76,9 +76,10 @@ job=$(buildomat job run --no-wait \
     --name "image-builder-full-tar-$(date +%s)" \
     --env "HELIOS_VER=$helios_ver" \
     --script-file "$top/image/experiments/jobs/builder_full_tar.sh" \
-    --target helios-$helios_ver \
+    --target "helios-$helios_ver" \
     --output-rule "=/out/helios-$helios_ver-full.tar.zst" \
     --output-rule '/out/meta/*' \
+    --output-rule '=/out/info.txt' \
     --input "image.cpio.gz=$tmpdir/input.cpio.gz")
 
 if [[ $do_wait == no ]]; then

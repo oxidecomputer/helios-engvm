@@ -1,8 +1,7 @@
 #!/bin/bash
 #
-# Copyright 2025 Oxide Computer Company
+# Copyright 2026 Oxide Computer Company
 #
-
 
 #
 # This job script is run inside a buildomat ephemeral VM.
@@ -20,6 +19,47 @@ fi
 set -o errexit
 set -o pipefail
 set -o xtrace
+
+function info_val {
+	local iv_v=
+
+	if ! iv_v=$(awk -F ': ' -v k="$1" '$1 == k { print $2 }') ||
+	    [[ -z $iv_v ]]; then
+		printf 'ERROR: value "%s" not found?\n' "$1" >&2
+		return 1
+	fi
+
+	printf '%s\n' "$iv_v"
+}
+
+#
+# Determine the target Helios version based on metadata from the input
+# tar job:
+#
+if ! hver=$(info_val 'helios-version' <'/input/full-tar/out/info.txt') ||
+    [[ -z $hver ]]; then
+	printf 'ERROR: could not get Helios version from input job.\n' >&2
+	exit 1
+fi
+
+#
+# The nominated Helios version must match the version that was used in the
+# previous stage:
+#
+if [[ $hver != $HELIOS_VER ]]; then
+	printf 'ERROR: unexpected Helios version "%s" != "%s"\n' \
+	    "$hver" "$HELIOS_VER" >&2
+	exit 1
+fi
+
+#
+# Determine the image creation time:
+#
+if ! when=$(info_val 'when' <'/input/full-tar/out/info.txt') ||
+    [[ -z $when ]]; then
+	printf 'ERROR: could not get image creation time from input job.\n' >&2
+	exit 1
+fi
 
 #
 # We need to work around the confluence of several unfortunate issues.  Our use
@@ -160,5 +200,16 @@ for m in aws builder; do
 	time zstd -o "/out/helios-$HELIOS_VER-$m-ttya-full.raw.zst" -k -7 \
 	    "$mountpoint/output/helios-$m-ttya-full.raw"
 done
+
+#
+# Record some information about the output:
+#
+mkdir -p /out/meta
+cp -a /input/full-tar/out/meta/* /out/meta/
+
+cat >/out/info.txt <<EOF
+helios-version: $HELIOS_VER
+when: $when
+EOF
 
 find '/out' -type f -ls

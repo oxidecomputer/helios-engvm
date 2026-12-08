@@ -86,6 +86,11 @@ BUILD_AWS_WIRE_LENGTHS=no \
     gmake setup
 
 #
+# Record the time at which we started creating the image:
+#
+when=$(date -u +%FT%TZ)
+
+#
 # Build the image:
 #
 VARIANT="$variant" ./strap.sh -f
@@ -100,6 +105,12 @@ pkg -R "$workroot/.zfs/snapshot/image" contents -m | gzip \
     > /out/meta/pkg_contents.txt.gz
 pkg -R "$workroot/.zfs/snapshot/image" list -Hv | sort \
     > /out/meta/pkg_list.txt
+
+cat >/out/info.txt <<EOF
+image-kind: helios-tar-$variant
+helios-version: $HELIOS_VER
+when: $when
+EOF
 
 time zstd -o "/out/helios-$HELIOS_VER-$variant.tar.zst" -k -7 \
     "$mountpoint/output/helios-$variant.tar"
